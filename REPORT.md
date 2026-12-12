@@ -306,6 +306,17 @@ python -m flake8 src --extend-ignore=CCR001
 *и тут пустая строка*
 ```
 
+затем запустила проверку когнитивной сложности
+
+```
+python -m pip install flake8-cognitive-complexity
+python -m flake8 src --select=CCR001 --max-cognitive-complexity=7
+```
+
+и она на удивление прошла...
+
+![alt text](image.png)
+
 
 
 дальше запускала проверки
