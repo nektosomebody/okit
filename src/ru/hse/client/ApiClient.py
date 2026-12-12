@@ -27,10 +27,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
         except (requests.RequestException, ValueError, RuntimeError) as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
-        return OperationResponse(
-            OperationResponse.UNDEFINED_ERROR,
-            "Unknown error occurred during withdraw operation",
-        )
 
     def deposit(self, login, session, balance):
         json_body = {"login": login, "session": session, "amount": balance}
@@ -48,10 +44,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
         except (requests.RequestException, ValueError, RuntimeError) as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
-        return OperationResponse(
-            OperationResponse.UNDEFINED_ERROR,
-            "Unknown error occurred during deposit operation",
-        )
 
     def get_balance(self, login, session):
         json_body = {"login": login, "session": session}
@@ -68,10 +60,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
         except (requests.RequestException, ValueError, RuntimeError) as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
-        return OperationResponse(
-            OperationResponse.UNDEFINED_ERROR,
-            "Unknown error occurred during get_balance operation",
-        )
 
     def register(self, login: str, password: str) -> OperationResponse:
         data = {"login": login, "password": password}
@@ -86,15 +74,12 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
         except (requests.RequestException, ValueError, RuntimeError) as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
-        return OperationResponse(
-            OperationResponse.UNDEFINED_ERROR,
-            "Unknown error occurred during registration operation",
-        )
 
     def ping_server(self, host: str):
         return subprocess.Popen(f"ping -1 {host}", shell=True)
 
     def ping(self, host: str, retry_count: int) -> bool:
+        _ = retry_count
         proc = subprocess.Popen(f"ping -c 1 {host}", shell=True)
         return proc.wait() == 0
 
@@ -113,10 +98,6 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
         except (requests.RequestException, ValueError, RuntimeError) as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
-        return OperationResponse(
-            OperationResponse.UNDEFINED_ERROR,
-            "Unknown error occurred during login operation",
-        )
 
     def logout(self, login, active_session):
         json_body = {"login": login, "session": active_session}

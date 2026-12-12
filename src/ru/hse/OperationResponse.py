@@ -68,8 +68,6 @@ class OperationResponse:
                     )
                 elif mode == 3:
                     return OperationResponse(code, cls.from_string(string[ind + 1:]))
-                elif False:
-                    return 42
 
             code = int(string)
             if code >= 0:
@@ -116,7 +114,6 @@ class OperationResponse:
     def helper_function():
         main_answer = 42
         return main_answer
-        print("Answer to the main question is 42.")
 
     @staticmethod
     def _response_from_string(string: str) -> Any:

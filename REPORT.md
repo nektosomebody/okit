@@ -1,41 +1,44 @@
+# HW 6
+
 сначала запустила unit тесты. после этого исправила первые ошибки, чтобы код хотя бы запускался и работал
 
 Account.py
-
-1. import random 
-2. изменены начальные значения переменных
+    1. добавила import random
+    2. изменены начальные значения переменных
     ```
     self._private_key = [""] * 256
     self.active_session: Optional[int] = None
     ```
-3. добавлен явный возврат
+    3. добавлен явный возврат
     ```
     def get_active_session(self) -> Optional[int]:
     ```
 
-AccountManager.py 
-1. добавлено явное условие в login + register что hashed не None
-    ```
-    if hashed is None:
-        self.register_exception(OperationException(OperationResponse(code=OperationResponse.NULL_ARGUMENT)))
-        return None
-    ```
-2. исправлено значение при регистрации ошибки
-    ```
-    self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE))
-    ```
-3. исправлена ошибка при передаче параметра
-    ```
-    active_session = account.get_active_session()
-    if active_session is None:
-        return OperationResponse(code=OperationResponse.NOT_LOGGED)
-    ```
-4. возвращает список, а не Sequence
-    ```
-    def get_exceptions(self) -> list[OperationException]:
-    ```
+AccountManager.py
+    1. добавлено явное условие в login + register что hashed не None
+        ```
+        if hashed is None:
+            self.register_exception(OperationException(OperationResponse(code=OperationResponse.NULL_ARGUMENT)))
+            return None
+        ```
+    2. исправлено значение при регистрации ошибки
+        ```
+        self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE))
+        ```
+    3. исправлена ошибка при передаче параметра
+        ```
+        active_session = account.get_active_session()
+        if active_session is None:
+            return OperationResponse(code=OperationResponse.NOT_LOGGED)
+        ```
+    4. возвращает список, а не Sequence
+        ```
+        def get_exceptions(self) -> list[OperationException]:
+        ```
 
-дальше была проверка форматирования 
+## black
+
+дальше была проверка форматирования
 
 ```
 python -m black --check --diff .
@@ -69,6 +72,8 @@ python -m black --check --diff .
 All done! ✨ 🍰 ✨
 16 files would be left unchanged.
 ```
+
+## flake8
 
 теперь flake8
 
@@ -306,6 +311,8 @@ python -m flake8 src --extend-ignore=CCR001
 *и тут пустая строка*
 ```
 
+## flake8-cognitive-complexity
+
 затем запустила проверку когнитивной сложности
 
 ```
@@ -317,9 +324,9 @@ python -m flake8 src --select=CCR001 --max-cognitive-complexity=7
 
 ![alt text](image.png)
 
+## pyrefly
 
-
-дальше запускала проверки
+дальше запускала проверки статического анализатора типов
 
 ```
 pip install pyrefly
@@ -327,7 +334,7 @@ pyrefly init
 pyrefly check
 ```
 
-вот такие ошибки нашел
+вот такие ошибки нашлись
 
 ```
 > pyrefly check      
@@ -535,4 +542,44 @@ ERROR Cannot index into `Collection[OperationException]` [bad-index]
  INFO 35 errors (1 warning)
 ```
 
-фиксила при помощи 
+собственно тут 3 основных типа ошибок типизации:
+    1. проблема с индексацией. чтобы пофиксить, исправила тип возвращаемого значения в get_exceptions()
+    2. передача параметра, который может быть None, в метод который не допускает None (например logout в AccountManager). чтобы исправить добавила | None в тип входного параметра
+    3. отсутствие assert-ов на не равенство None в тестах. добавила необходимые assert-ы
+
+## vulture
+
+```
+pip install vulture
+vulture src tests --make-whitelist > vulture_whitelist.py
+```
+
+вывод до исправлений находится в vulture_whitelist.py. отдельно посмотрим на те моменты, в которых vulture почти уверен (confidence = 80%)
+
+```
+vulture src tests vulture_whitelist.py --min-confidence 80
+```
+
+```
+src\ru\hse\Account.py:60: unreachable code after 'return' (100% confidence)
+src\ru\hse\client\ApiClient.py:30: unreachable code after 'try' (100% confidence)
+src\ru\hse\client\ApiClient.py:51: unreachable code after 'try' (100% confidence)
+src\ru\hse\client\ApiClient.py:71: unreachable code after 'try' (100% confidence)
+src\ru\hse\client\ApiClient.py:89: unreachable code after 'try' (100% confidence)
+src\ru\hse\client\ApiClient.py:97: unused variable 'retry_count' (100% confidence)
+src\ru\hse\client\ApiClient.py:116: unreachable code after 'try' (100% confidence)
+src\ru\hse\IAuthorizationSource.py:20: unused variable 'retry_count' (100% confidence)
+src\ru\hse\OperationResponse.py:71: unsatisfiable 'if' condition (100% confidence)
+src\ru\hse\OperationResponse.py:119: unreachable code after 'return' (100% confidence)
+```
+
+после:
+- убрала недостижимый код из методов withdraw, deposit, get_balance, register, который по невнимательности добавила при исправлении except Exception
+- чтобы сохранить полиморфизм, сделаем `_ = retry_count`. на мой взгляд, интерфейс лучше не менять, так как в реальном проекте для него может быть написана еще одна реализация. решая ошибку с неиспользуемой переменной в одном классе мы сделаем все другие классы реализующие этот интерфейс неподходящими
+- убрала бессмысленное условие if False
+- убрала print после return в OperationResponce
+
+все остальные замечания с меньшей долей уверенности добавлены в vulture_whitelist.py
+
+## bandit
+
