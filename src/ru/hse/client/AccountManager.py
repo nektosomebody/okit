@@ -49,6 +49,9 @@ class AccountManager:
                 return None
 
             hashed = self.get_encoded_password(password)
+            if hashed is None:
+                self.register_exception(OperationException(OperationResponse(code=OperationResponse.NULL_ARGUMENT)))
+                return None
             response = self.call_register(login, hashed)
             if response.code == OperationResponse.SUCCEED:
                 account = response.body
@@ -62,7 +65,7 @@ class AccountManager:
                          OperationResponse.ALREADY_LOGGED:
                         self.register_exception(OperationException(response))
                     case _:
-                        self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE, response))
+                        self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE))
             return None
 
     def login(self, login: str, password: str) -> Optional[Account]:
@@ -77,6 +80,9 @@ class AccountManager:
                 return None
 
             hashed = self.get_encoded_password(password)
+            if hashed is None:
+                self.register_exception(OperationException(OperationResponse(code=OperationResponse.NULL_ARGUMENT)))
+                return None
             response = self.call_login(login, hashed)
             if response.code == OperationResponse.SUCCEED:
                 account = response.body
@@ -91,28 +97,28 @@ class AccountManager:
                          OperationResponse.ALREADY_LOGGED:
                         self.register_exception(OperationException(response))
                     case _:
-                        self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE, response))
+                        self.register_exception(OperationException(OperationResponse.INCORRECT_RESPONSE))
             return None
 
-def call_register(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
-        response = self.server_auth_data.register(login, password)
-        if response.code == OperationResponse.SUCCEED:
-            answer = response.body
-            if answer and isinstance(answer, int):  # Assuming int instead of Long
-                account = Account(login)
-                account.active_session = answer
-                account.init_data_storage(self.server_accounts_data)
-                return OperationResponse(code=OperationResponse.SUCCEED, body=account)
-        else:
-            match response.code:
-                case OperationResponse.CONNECTION_ERROR | \
-                     OperationResponse.UNDEFINED_ERROR | \
-                     OperationResponse.ALREADY_INITIATED:
-                    return response
-                case _:
-                    return OperationResponse(code=OperationResponse.INCORRECT_RESPONSE, body=response)
-        return OperationResponse(code=OperationResponse.INCORRECT_RESPONSE, body=response)
+    def call_register(self, login: str, password: str) -> OperationResponse:
+            assert self.server_auth_data is not None
+            response = self.server_auth_data.register(login, password)
+            if response.code == OperationResponse.SUCCEED:
+                answer = response.body
+                if answer and isinstance(answer, int):  # Assuming int instead of Long
+                    account = Account(login)
+                    account.active_session = answer
+                    account.init_data_storage(self.server_accounts_data)
+                    return OperationResponse(code=OperationResponse.SUCCEED, body=account)
+            else:
+                match response.code:
+                    case OperationResponse.CONNECTION_ERROR | \
+                        OperationResponse.UNDEFINED_ERROR | \
+                        OperationResponse.ALREADY_INITIATED:
+                        return response
+                    case _:
+                        return OperationResponse(code=OperationResponse.INCORRECT_RESPONSE, body=response)
+            return OperationResponse(code=OperationResponse.INCORRECT_RESPONSE, body=response)
 
     def call_login(self, login: str, password: str) -> OperationResponse:
         assert self.server_auth_data is not None
@@ -137,9 +143,10 @@ def call_register(self, login: str, password: str) -> OperationResponse:
 
     def call_logout(self, account: Account) -> OperationResponse:
         assert self.server_auth_data is not None
-        if not account.get_active_session():
+        active_session = account.get_active_session()
+        if active_session is None:
             return OperationResponse(code=OperationResponse.NOT_LOGGED)
-        response = self.server_auth_data.logout(account.get_login(), account.get_active_session())
+        response = self.server_auth_data.logout(account.get_login(), active_session)
         match response.code:
             case OperationResponse.SUCCEED | \
                  OperationResponse.CONNECTION_ERROR | \
@@ -171,7 +178,7 @@ def call_register(self, login: str, password: str) -> OperationResponse:
                      OperationResponse.INCORRECT_RESPONSE:
                     self.register_exception(OperationException(response))
                 case _:
-                    self.register_exception(OperationException(code=OperationResponse.INCORRECT_RESPONSE, body=response))
+                    self.register_exception(OperationException(OperationResponse(code=OperationResponse.INCORRECT_RESPONSE, body=response.body)))
         return False
 
     def register_exception(self, exception: OperationException):
