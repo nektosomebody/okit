@@ -1,18 +1,11 @@
-import atexit
-import threading
+from collections import deque
 from threading import Lock
-import collections
-from typing import Dict
-
 
 from ru.hse.Account import Account
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.IAuthorizationSource import IAuthorizationSource
 from ru.hse.OperationException import OperationException
 from ru.hse.OperationResponse import OperationResponse
-from collections import deque
-from threading import Lock
-from typing import Collection, Optional
 
 
 class AccountManager:
@@ -21,8 +14,8 @@ class AccountManager:
         serv: IAuthorizationSource | None,
         server_accounts_data: IAccountDataSource | None,
     ):
-        self.server_auth_data: Optional[IAuthorizationSource] = None
-        self.server_accounts_data: Optional[IAccountDataSource] = None
+        self.server_auth_data: IAuthorizationSource | None = None
+        self.server_accounts_data: IAccountDataSource | None = None
         self.exceptions_list = deque()
         self.accounts_lock = Lock()
         self.exceptions_lock = Lock()
@@ -37,7 +30,7 @@ class AccountManager:
             )
 
     @staticmethod
-    def get_encoded_password(password: str = "") -> Optional[str]:
+    def get_encoded_password(password: str = "") -> str | None:
         return f"encoded_{password}" if password else None
 
     def init(self, auth_source: IAuthorizationSource, data_source: IAccountDataSource):
@@ -52,7 +45,7 @@ class AccountManager:
         self.server_auth_data = auth_source
         self.server_accounts_data = data_source
 
-    def register(self, login: str | None, password: str | None) -> Optional[Account]:
+    def register(self, login: str | None, password: str | None) -> Account | None:
         if not login or not password or login is None or password is None:
             self.register_exception(
                 OperationException(
@@ -99,7 +92,7 @@ class AccountManager:
                         )
             return None
 
-    def login(self, login: str | None, password: str | None) -> Optional[Account]:
+    def login(self, login: str | None, password: str | None) -> Account | None:
         if not login or not password or login is None or password is None:
             self.register_exception(
                 OperationException(

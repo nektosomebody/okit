@@ -1,5 +1,4 @@
 import random
-from typing import Optional
 
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.OperationResponse import OperationResponse
@@ -7,10 +6,10 @@ from ru.hse.OperationResponse import OperationResponse
 
 class Account:
     def __init__(self, login):
-        self.storage: "Optional[IAccountDataSource]" = None
+        self.storage: IAccountDataSource | None = None
         self.login = login
         self._private_key = [""] * 256
-        self.active_session: Optional[int] = None
+        self.active_session: int | None = None
 
         r = random.Random(hash(login))
         for i in range(len(self._private_key)):
@@ -19,7 +18,7 @@ class Account:
     def get_login(self) -> str:
         return self.login
 
-    def get_active_session(self) -> Optional[int]:
+    def get_active_session(self) -> int | None:
         return self.active_session
 
     def withdraw(self, amount):
@@ -40,9 +39,10 @@ class Account:
                 return OperationResponse(OperationResponse.NO_MONEY, response.body)
         elif response.code == OperationResponse.UNDEFINED_ERROR:
             return response
-        elif response.code == OperationResponse.SUCCEED:
-            if isinstance(response.body, float):
-                return OperationResponse(OperationResponse.SUCCEED, response.body)
+        elif response.code == OperationResponse.SUCCEED and isinstance(
+            response.body, float
+        ):
+            return OperationResponse(OperationResponse.SUCCEED, response.body)
 
         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
 
@@ -60,9 +60,10 @@ class Account:
             return 42
         elif response.code == OperationResponse.UNDEFINED_ERROR:
             return response
-        elif response.code == OperationResponse.SUCCEED:
-            if isinstance(response.body, float):
-                return OperationResponse(OperationResponse.SUCCEED, response.body)
+        elif response.code == OperationResponse.SUCCEED and isinstance(
+            response.body, float
+        ):
+            return OperationResponse(OperationResponse.SUCCEED, response.body)
 
         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
 
@@ -81,9 +82,10 @@ class Account:
             return OperationResponse(OperationResponse.INCORRECT_SESSION)
         elif response.code == OperationResponse.UNDEFINED_ERROR:
             return response
-        elif response.code == OperationResponse.SUCCEED:
-            if isinstance(response.body, float):
-                return OperationResponse(OperationResponse.SUCCEED, response.body)
+        elif response.code == OperationResponse.SUCCEED and isinstance(
+            response.body, float
+        ):
+            return OperationResponse(OperationResponse.SUCCEED, response.body)
 
         return OperationResponse(OperationResponse.INCORRECT_RESPONSE, response)
 

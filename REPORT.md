@@ -70,6 +70,242 @@ All done! ✨ 🍰 ✨
 16 files would be left unchanged.
 ```
 
+теперь flake8
+
+```
+python -m pip install flake8
+python -m flake8 src --extend-ignore=CCR001
+```
+вывод
+```
+src\ru\hse\OperationResponse.py:3:1: F401 'typing.Optional' imported but unused
+src\ru\hse\OperationResponse.py:3:1: F401 'typing.Union' imported but unused
+src\ru\hse\OperationResponse.py:5:1: F401 'javaobj' imported but unused
+src\ru\hse\OperationResponse.py:9:1: F401 'javaobj.v2.transformers.JavaInt' imported but unused
+src\ru\hse\OperationResponse.py:61:40: E203 whitespace before ':'
+src\ru\hse\OperationResponse.py:65:66: E203 whitespace before ':'
+src\ru\hse\OperationResponse.py:68:71: E203 whitespace before ':'
+src\ru\hse\OperationResponse.py:71:82: E203 whitespace before ':'
+src\ru\hse\client\AccountManager.py:1:1: F401 'atexit' imported but unused
+src\ru\hse\client\AccountManager.py:2:1: F401 'threading' imported but unused
+src\ru\hse\client\AccountManager.py:4:1: F401 'collections' imported but unused
+src\ru\hse\client\AccountManager.py:5:1: F401 'typing.Dict' imported but unused
+src\ru\hse\client\AccountManager.py:14:1: F811 redefinition of unused 'Lock' from line 3
+src\ru\hse\client\AccountManager.py:15:1: F401 'typing.Collection' imported but unused
+src\ru\hse\client\ApiClient.py:1:1: F401 'contextlib.closing' imported but unused
+src\ru\hse\client\ApiClient.py:2:1: F401 'urllib.parse.urlencode' imported but unused
+```
+
+
+также добавила .flake8 в корень, чтобы была совместимость с black
+```
+[flake8]
+max-line-length = 88
+extend-ignore = CCR001, E203
+```
+
+фиксила с помощью ruff, так как он сам умеет удалять неиспользуемые импорты
+```
+python -m pip install ruff
+python -m ruff check src --fix
+```
+
+```
+> python -m pip install ruff
+>> python -m ruff check src --fix
+Collecting ruff
+  Downloading ruff-0.17.7-py3-none-win_amd64.whl.metadata (21 kB)
+Downloading ruff-0.17.7-py3-none-win_amd64.whl (10.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.5/10.5 MB 2.2 MB/s  0:00:04
+Installing collected packages: ruff
+Successfully installed ruff-0.17.7
+
+[notice] A new release of pip is available: 25.3 -> 26.3.1
+[notice] To update, run: python.exe -m pip install --upgrade pip
+N999 Invalid module name: 'Account'
+--> src\ru\hse\Account.py:1:1
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+  --> src\ru\hse\Account.py:42:9
+   |
+40 |           elif response.code == OperationResponse.UNDEFINED_ERROR:
+41 |               return response
+42 | /         elif response.code == OperationResponse.SUCCEED:
+43 | |             if isinstance(response.body, float):
+   | |________________________________________________^
+44 |                   return OperationResponse(OperationResponse.SUCCEED, response.body)
+   |
+help: Combine `if` statements using `and`
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+  --> src\ru\hse\Account.py:62:9
+   |
+60 |           elif response.code == OperationResponse.UNDEFINED_ERROR:
+61 |               return response
+62 | /         elif response.code == OperationResponse.SUCCEED:
+63 | |             if isinstance(response.body, float):
+   | |________________________________________________^
+64 |                   return OperationResponse(OperationResponse.SUCCEED, response.body)
+   |
+help: Combine `if` statements using `and`
+
+SIM102 Use a single `if` statement instead of nested `if` statements
+  --> src\ru\hse\Account.py:83:9
+   |
+81 |           elif response.code == OperationResponse.UNDEFINED_ERROR:
+82 |               return response
+83 | /         elif response.code == OperationResponse.SUCCEED:
+84 | |             if isinstance(response.body, float):
+   | |________________________________________________^
+85 |                   return OperationResponse(OperationResponse.SUCCEED, response.body)
+   |
+help: Combine `if` statements using `and`
+
+N999 Invalid module name: 'IAccountDataSource'
+--> src\ru\hse\IAccountDataSource.py:1:1
+
+N999 Invalid module name: 'IAuthorizationSource'
+--> src\ru\hse\IAuthorizationSource.py:1:1
+
+N999 Invalid module name: 'OperationException'
+--> src\ru\hse\OperationException.py:1:1
+
+N999 Invalid module name: 'OperationResponse'
+--> src\ru\hse\OperationResponse.py:1:1
+
+S110 `try`-`except`-`pass` detected, consider logging the exception
+  --> src\ru\hse\OperationResponse.py:75:9
+   |
+73 |               if code >= 0:
+74 |                   return OperationResponse(code, None)
+75 | /         except (ValueError, Exception):
+76 | |             pass
+   | |________________^
+77 |
+78 |           return OperationResponse(cls.UNDEFINED_ERROR, string)
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src\ru\hse\OperationResponse.py:75:29
+   |
+73 |             if code >= 0:
+74 |                 return OperationResponse(code, None)
+75 |         except (ValueError, Exception):
+   |                             ^^^^^^^^^
+76 |             pass
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> src\ru\hse\OperationResponse.py:110:16
+    |
+108 |             serialized = pickle.dumps(obj)
+109 |             return base64.b64encode(serialized).decode("utf-8")
+110 |         except Exception as e:
+    |                ^^^^^^^^^
+111 |             raise RuntimeError(f"Serialization error: {e}")
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> src\ru\hse\OperationResponse.py:126:16
+    |
+124 |             java_obj = load(file_like)
+125 |             return java_obj.value
+126 |         except Exception as e:
+    |                ^^^^^^^^^
+127 |             raise RuntimeError(f"Deserialization error: {e}")
+    |
+
+N999 Invalid module name: 'AccountManager'
+--> src\ru\hse\client\AccountManager.py:1:1
+
+N999 Invalid module name: 'ApiClient'
+--> src\ru\hse\client\ApiClient.py:1:1
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src\ru\hse\client\ApiClient.py:32:16
+   |
+30 |         except requests.ConnectionError as ce:
+31 |             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
+32 |         except Exception as e:
+   |                ^^^^^^^^^
+33 |             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src\ru\hse\client\ApiClient.py:49:16
+   |
+47 |         except requests.ConnectionError as ce:
+48 |             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
+49 |         except Exception as e:
+   |                ^^^^^^^^^
+50 |             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src\ru\hse\client\ApiClient.py:65:16
+   |
+63 |         except requests.ConnectionError as ce:
+64 |             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
+65 |         except Exception as e:
+   |                ^^^^^^^^^
+66 |             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> src\ru\hse\client\ApiClient.py:79:16
+   |
+77 |         except requests.ConnectionError as ce:
+78 |             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
+79 |         except Exception as e:
+   |                ^^^^^^^^^
+80 |             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+   |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> src\ru\hse\client\ApiClient.py:102:16
+    |
+100 |         except requests.ConnectionError as ce:
+101 |             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
+102 |         except Exception as e:
+    |                ^^^^^^^^^
+103 |             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+    |
+
+BLE001 Do not catch blind exception: `Exception`
+   --> src\ru\hse\client\ApiClient.py:117:16
+    |
+115 |         except requests.ConnectionError as ce:
+116 |             return OperationResponse(OperationResponse.CONNECTION_ERROR, str(ce))
+117 |         except Exception as e:
+    |                ^^^^^^^^^
+118 |             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
+    |
+
+N999 Invalid module name: 'Client'
+--> src\ru\hse\client\Client.py:1:1
+
+Found 50 errors (29 fixed, 21 remaining).
+```
+
+после  этого создала ruff.toml и  добавила исключение : игнорировать регистр имен полей для совместимости с тестами
+
+```
+[lint]
+extend-ignore = ["N999"]
+```
+
+также запустила `python -m ruff format src` чтобы пофиксить ошибки слишком длинной строки, лишнего пробела или отсутствия пустой строки в конце файла
+
+остальное исправляла руками, в частности несколько уровней if и отлов Exception вместо конкретных ошибок
+
+в итоге:
+```
+ python -m ruff check src --fix
+All checks passed!
+python -m flake8 src --extend-ignore=CCR001
+*и тут пустая строка*
+```
+
 
 
 дальше запускала проверки

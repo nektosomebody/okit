@@ -1,12 +1,11 @@
 import base64
+import binascii
 import pickle
-from typing import Any, Optional, Union
-
-import javaobj
-from javaobj import load
+import struct
 from io import BytesIO
+from typing import Any
 
-from javaobj.v2.transformers import JavaInt
+from javaobj import load
 
 
 class OperationResponse:
@@ -58,25 +57,25 @@ class OperationResponse:
         try:
             if ind > -1:
                 code = int(string[:ind])
-                string = string[ind + 1 :]
+                string = string[ind + 1:]
                 ind = string.find("|")
                 mode = int(string[:ind])
                 if mode == 1:
-                    return OperationResponse(code, string[ind + 1 :])
+                    return OperationResponse(code, string[ind + 1:])
                 elif mode == 2:
                     return OperationResponse(
-                        code, cls._response_from_string(string[ind + 1 :])
+                        code, cls._response_from_string(string[ind + 1:])
                     )
                 elif mode == 3:
-                    return OperationResponse(code, cls.from_string(string[ind + 1 :]))
+                    return OperationResponse(code, cls.from_string(string[ind + 1:]))
                 elif False:
                     return 42
 
             code = int(string)
             if code >= 0:
                 return OperationResponse(code, None)
-        except (ValueError, Exception):
-            pass
+        except ValueError:
+            print(f"Error while parsing OperationResponse: {string}")
 
         return OperationResponse(cls.UNDEFINED_ERROR, string)
 
@@ -101,7 +100,7 @@ class OperationResponse:
     def __str__(self) -> str:
         sb = self.code_to_error_message(self.code)
         if self.body is not None:
-            sb += f"[{str(self.body)}]"
+            sb += f"[{self.body!s}]"
             return sb
         return sb
 
@@ -110,8 +109,8 @@ class OperationResponse:
         try:
             serialized = pickle.dumps(obj)
             return base64.b64encode(serialized).decode("utf-8")
-        except Exception as e:
-            raise RuntimeError(f"Serialization error: {e}")
+        except (pickle.PicklingError, TypeError, ValueError, AttributeError) as e:
+            raise RuntimeError(f"Serialization error: {e}") from e
 
     @staticmethod
     def helper_function():
@@ -126,8 +125,15 @@ class OperationResponse:
             file_like = BytesIO(data)
             java_obj = load(file_like)
             return java_obj.value
-        except Exception as e:
-            raise RuntimeError(f"Deserialization error: {e}")
+        except (
+            binascii.Error,
+            ValueError,
+            EOFError,
+            IndexError,
+            struct.error,
+            AttributeError,
+        ) as e:
+            raise RuntimeError(f"Deserialization error: {e}") from e
 
 
 # Инициализация статических экземпляров после определения класса

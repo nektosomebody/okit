@@ -1,7 +1,7 @@
-from ru.hse.OperationException import OperationException
-from ru.hse.OperationResponse import OperationResponse
 from ru.hse.client.AccountManager import AccountManager
 from ru.hse.client.ApiClient import ApiClient
+from ru.hse.OperationException import OperationException
+from ru.hse.OperationResponse import OperationResponse
 
 
 class Client:

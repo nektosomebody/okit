@@ -1,0 +1,3 @@
+[flake8]
+max-line-length = 88
+extend-ignore = CCR001, E203, N999
