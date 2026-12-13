@@ -1,5 +1,4 @@
-import subprocess
-
+import socket
 import requests
 
 from ru.hse.IAccountDataSource import IAccountDataSource
@@ -20,6 +19,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/withdraw",
                 json=json_body,
                 headers=headers,
+                timeout=(3, 10),
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -36,7 +36,8 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/deposit",
                 json=json_body,
                 headers=headers,
-                verify=False,
+                verify=True,
+                timeout=(3,10)
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -53,6 +54,7 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
                 f"{self.connection_uri}/account/balance",
                 json=json_body,
                 headers=headers,
+                timeout=(3,10)
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -66,7 +68,11 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
-                f"{self.connection_uri}/register", json=data, headers=headers
+                f"{self.connection_uri}/register", 
+                json=data,
+                headers=headers,
+                timeout=(3,10)
+
             )
             response.raise_for_status()
             return OperationResponse.from_string(response.text)
@@ -75,13 +81,21 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         except (requests.RequestException, ValueError, RuntimeError) as e:
             return OperationResponse(OperationResponse.UNDEFINED_ERROR, str(e))
 
-    def ping_server(self, host: str):
-        return subprocess.Popen(f"ping -1 {host}", shell=True)
+    def ping_server(self, host: str, port: int = 80, timeout: float = 2.0) -> bool:
+        try:
+            with socket.create_connection((host, port), timeout=timeout):
+                return True
+        except OSError:
+            return False
 
-    def ping(self, host: str, retry_count: int) -> bool:
-        _ = retry_count
-        proc = subprocess.Popen(f"ping -c 1 {host}", shell=True)
-        return proc.wait() == 0
+    def ping(self, host: str, retry_count: int = 3, port: int = 443, timeout: float = 2.0) -> bool:
+        for _ in range(max(1, retry_count)):
+            try:
+                with socket.create_connection((host, port), timeout=timeout):
+                    return True
+            except OSError:
+                continue
+        return False
 
     def login(self, login: str, password: str) -> OperationResponse:
         data = {"login": login, "password": password}
@@ -89,7 +103,11 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
 
         try:
             response = requests.post(
-                f"{self.connection_uri}/login", json=data, headers=headers
+                f"{self.connection_uri}/login", 
+                json=data, 
+                headers=headers,
+                timeout=(3,10),
+                verify=True
             )
 
             response.raise_for_status()
@@ -104,7 +122,11 @@ class ApiClient(IAccountDataSource, IAuthorizationSource):
         headers = {"Content-Type": "application/json"}
         try:
             response = requests.post(
-                f"{self.connection_uri}/account/logout", json=json_body, headers=headers
+                f"{self.connection_uri}/account/logout", 
+                json=json_body,
+                headers=headers,
+                timeout=(3,10),
+                verify=True,
             )
 
             response.raise_for_status()

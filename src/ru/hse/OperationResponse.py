@@ -1,6 +1,6 @@
 import base64
 import binascii
-import pickle
+import json
 import struct
 from io import BytesIO
 from typing import Any
@@ -105,9 +105,9 @@ class OperationResponse:
     @staticmethod
     def _response_to_string(obj: Any) -> str:
         try:
-            serialized = pickle.dumps(obj)
+            serialized = json.dumps(obj).encode("utf-8")
             return base64.b64encode(serialized).decode("utf-8")
-        except (pickle.PicklingError, TypeError, ValueError, AttributeError) as e:
+        except (TypeError, ValueError, AttributeError, OverflowError) as e:
             raise RuntimeError(f"Serialization error: {e}") from e
 
     @staticmethod

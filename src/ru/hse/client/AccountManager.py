@@ -23,15 +23,16 @@ class AccountManager:
         if serv is not None and server_accounts_data is not None:
             self.init(serv, server_accounts_data)
         else:
-            self.register_exception(
-                OperationException(
+            raise OperationException(
                     OperationResponse(code=OperationResponse.NULL_ARGUMENT)
                 )
-            )
+            
 
     @staticmethod
-    def get_encoded_password(password: str = "") -> str | None:
-        return f"encoded_{password}" if password else None
+    def get_encoded_password(password: str | None = None) -> str | None:
+        if password is None:
+            return None
+        return f"encoded_{password}"
 
     def init(self, auth_source: IAuthorizationSource, data_source: IAccountDataSource):
         if self.server_auth_data or self.server_accounts_data:
@@ -144,7 +145,8 @@ class AccountManager:
             return None
 
     def call_register(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
+        if self.server_auth_data is None:
+            return OperationResponse(code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data)
         response = self.server_auth_data.register(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
@@ -170,7 +172,8 @@ class AccountManager:
         )
 
     def call_login(self, login: str, password: str) -> OperationResponse:
-        assert self.server_auth_data is not None
+        if self.server_auth_data is None:
+            return OperationResponse(code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data)
         response = self.server_auth_data.login(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
@@ -197,7 +200,8 @@ class AccountManager:
         )
 
     def call_logout(self, account: Account | None) -> OperationResponse:
-        assert self.server_auth_data is not None
+        if self.server_auth_data is None:
+                    return OperationResponse(code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data)
         if account is None:
             return OperationResponse(code=OperationResponse.NULL_ARGUMENT)
         active_session = account.get_active_session()
