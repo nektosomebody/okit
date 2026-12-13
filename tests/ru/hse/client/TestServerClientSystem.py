@@ -2,9 +2,12 @@ import os
 import time
 import socket
 import pytest
-from subprocess import Popen, PIPE
+from subprocess import Popen, PIPE, DEVNULL
 from pathlib import Path
 from random import randint
+import urllib.error
+import urllib.request
+
 
 from ru.hse.client.Client import Client
 

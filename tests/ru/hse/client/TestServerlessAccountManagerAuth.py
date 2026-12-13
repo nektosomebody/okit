@@ -421,7 +421,6 @@ class TestServerlessAccountManagerAuth:
         correct_password = "somePassword"
         correct_session = 1
         incorrect_session = 9
-        
 
         # record
         self.auth_source.login.return_value = OperationResponse(
