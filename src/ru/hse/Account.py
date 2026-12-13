@@ -1,6 +1,3 @@
-import random
-import secrets
-
 from ru.hse.IAccountDataSource import IAccountDataSource
 from ru.hse.OperationResponse import OperationResponse
 
@@ -9,10 +6,6 @@ class Account:
     def __init__(self, login):
         self.storage: IAccountDataSource | None = None
         self.login = login
-        self._private_key = [
-            f"{secrets.randbits(64)} {secrets.randbits(53) / (1 << 53)}"
-            for _ in range(256)
-        ]
         self.active_session: int | None = None
 
     def get_login(self) -> str:

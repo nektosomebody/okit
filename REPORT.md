@@ -106,7 +106,7 @@ src\ru\hse\client\ApiClient.py:2:1: F401 'urllib.parse.urlencode' imported but u
 ```
 [flake8]
 max-line-length = 88
-extend-ignore = CCR001, E203
+extend-ignore = CCR001, E203, N999
 ```
 
 фиксила с помощью ruff, так как он сам умеет удалять неиспользуемые импорты
@@ -292,12 +292,18 @@ N999 Invalid module name: 'Client'
 Found 50 errors (29 fixed, 21 remaining).
 ```
 
-после  этого создала ruff.toml и  добавила исключение : игнорировать регистр имен полей для совместимости с тестами
+после  этого создала ruff.toml и добавила исключение : игнорировать регистр имен полей для совместимости с тестами, а еще в файле .flake8 сделала ислючение для ошибок pep8 когда ставится пробел перед ':'
 
 ```
 [lint]
 extend-ignore = ["N999"]
 ```
+
+'''
+[flake8]
+max-line-length = 88
+extend-ignore = CCR001, E203, N999
+'''
 
 также запустила `python -m ruff format src` чтобы пофиксить ошибки слишком длинной строки, лишнего пробела или отсутствия пустой строки в конце файла
 
@@ -579,7 +585,8 @@ src\ru\hse\OperationResponse.py:119: unreachable code after 'return' (100% confi
 - убрала бессмысленное условие if False
 - убрала print после return в OperationResponce
 
-все остальные замечания с меньшей долей уверенности добавлены в vulture_whitelist.py
+все остальные замечания с меньшей долей уверенности добавлены в vulture_whitelist.py. после этого добавила также vulture_whitelist.py в игнор в pyrefly.toml
+
 
 ## bandit
 
@@ -843,3 +850,166 @@ Run metrics:
 Files skipped (0):
 ```
 
+после всего еще раз перезапустила все руками и пофиксила те, моменты которые подпортились в процессе исправления ошибок, найденных предыдущими инструментами
+
+## GitHub Actions
+
+в .github\workflows\static-analysis.yml создала файл с проверками. настроила триггер на push
+
+
+## Дополнительная часть
+
+тестировала с помощью команд ниже
+
+```
+bandit -r src tests -c pyrefly.toml
+```
+
+было так
+
+```
+...
+Code scanned:
+        Total lines of code: 2092
+        Total lines skipped (#nosec): 0
+
+Run metrics:
+        Total issues (by severity):
+                Undefined: 0
+                Low: 40
+                Medium: 0
+                High: 0
+        Total issues (by confidence):
+                Undefined: 0
+                Low: 0
+                Medium: 33
+                High: 7
+Files skipped (0):
+```
+
+добавила в pyrefly.toml:
+- игнорирование ассертов (B101) и захардкоженых строк (B105), так как без них не будут правильно работать тесты
+- импорт subprocess (B404), вызов команд без shell=True (B603) и обращение к исполняемым файлам по короткому имени без полного пути (B607), так как это используется в тестах для запуска сервера и утилит
+- использование стандартного генератора псевдослучайных чисел random (B311), так как он применяется для генерации тестовых данных
+- подавление пустых блоков try-except-pass (B110), которые нужны при очистке ресурсов и остановке процессов в тестах
+
+стало так:
+
+```
+...
+Code scanned:
+        Total lines of code: 2092
+        Total lines skipped (#nosec): 0
+
+Run metrics:
+        Total issues (by severity):
+                Undefined: 0
+                Low: 0
+                Medium: 0
+                High: 0
+        Total issues (by confidence):
+                Undefined: 0
+                Low: 0
+                Medium: 0
+                High: 0
+Files skipped (0):
+```
+
+дальше запустила 
+
+```
+vulture tests --min-confidence 60
+```
+
+не удаляла
+- return_value, так как его читает unittest.mock внутри своего исходного кода
+- side_effect по той же причине
+
+стало вот так:
+
+```
+tests\ru\hse\client\TestServerClientSystem.py:24: unused method 'server_for_tests' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:24: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:47: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:91: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:125: unused attribute 'side_effect' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:166: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:169: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:196: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:199: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:236: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:239: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:427: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountManagerAuth.py:430: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:42: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:87: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:139: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:175: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:176: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:218: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:267: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessAccountModuleData.py:310: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:24: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:55: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:80: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:83: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:86: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:110: unused attribute 'side_effect' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:141: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:144: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:200: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:203: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:231: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:234: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:262: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationAuth.py:265: unused attribute 'side_effect' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:24: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:27: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:51: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:54: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:57: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:99: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:102: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:138: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:141: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:165: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:168: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:171: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:197: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:200: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:203: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:238: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:241: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:244: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:247: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:250: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:290: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:293: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:328: unused attribute 'side_effect' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:332: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:333: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:336: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:367: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:370: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:403: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:406: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:409: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:436: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:439: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:442: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:445: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:471: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:474: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:477: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:510: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:513: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:516: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:519: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:522: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:561: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:564: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:602: unused attribute 'side_effect' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:606: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:609: unused attribute 'return_value' (60% confidence)
+tests\ru\hse\client\TestServerlessClientIntegrationData.py:610: unused attribute 'return_value' (60% confidence)
+```

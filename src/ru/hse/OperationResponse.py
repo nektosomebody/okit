@@ -57,17 +57,17 @@ class OperationResponse:
         try:
             if ind > -1:
                 code = int(string[:ind])
-                string = string[ind + 1:]
+                string = string[ind + 1 :]
                 ind = string.find("|")
                 mode = int(string[:ind])
                 if mode == 1:
-                    return OperationResponse(code, string[ind + 1:])
+                    return OperationResponse(code, string[ind + 1 :])
                 elif mode == 2:
                     return OperationResponse(
-                        code, cls._response_from_string(string[ind + 1:])
+                        code, cls._response_from_string(string[ind + 1 :])
                     )
                 elif mode == 3:
-                    return OperationResponse(code, cls.from_string(string[ind + 1:]))
+                    return OperationResponse(code, cls.from_string(string[ind + 1 :]))
 
             code = int(string)
             if code >= 0:

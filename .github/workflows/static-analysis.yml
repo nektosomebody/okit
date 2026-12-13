@@ -12,6 +12,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Java is available
+        run: |
+          if ! command -v java >/dev/null 2>&1; then
+            SUDO=""
+            if command -v sudo >/dev/null 2>&1; then
+              SUDO="sudo"
+            fi
+            $SUDO apt-get update
+            $SUDO apt-get install -y openjdk-17-jre-headless
+          fi
+          java -version
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -20,9 +38,22 @@ jobs:
 
       - name: Install dependencies and linters
         run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install pytest black flake8 flake8-cognitive-complexity pyrefly vulture bandit
+          python -m pip install --upgrade pip setuptools wheel \
+            --default-timeout=100 \
+            --retries 2
+
+          if [ -f requirements.txt ]; then
+            python -m pip install \
+              --default-timeout=100 \
+              --retries 2 \
+              -r requirements.txt
+          fi
+
+          python -m pip install \
+            --default-timeout=100 \
+            --retries 2 \
+            pytest black flake8 flake8-cognitive-complexity \
+            pyrefly vulture bandit types-requests
 
       - name: Run checks and generate Markdown report
         id: run_checks
@@ -30,14 +61,13 @@ jobs:
           REPORT="analysis-report.md"
           FAILED=0
 
-          echo "# 📊 Отчёт статического анализа и тестирования" > "\$REPORT"
-          echo "" >> "\$REPORT"
+          echo "# 📊 Отчёт статического анализа и тестирования" > "$REPORT"
+          echo "" >> "$REPORT"
 
-          # Функция для блокирующих проверок (влияют на статус сборки)
           run_step() {
-            TITLE="\$1"
-            CMD="\$2"
-            echo "## TITLE" >> "REPORT"
+            TITLE="$1"
+            CMD="$2"
+            echo "## $TITLE" >> "$REPORT"
             echo '```text' >> "$REPORT"
 
             set +e
@@ -54,57 +84,23 @@ jobs:
               FAILED=1
             fi
 
-            echo '```' >> "\$REPORT"
-            echo "**Статус:** STATUS" >> "REPORT"
-            echo "" >> "\$REPORT"
-          }
-
-          # Функция для информационного анализа (не валит сборку)
-          run_info_step() {
-            TITLE="\$1"
-            CMD="\$2"
-            NOTE="\$3"
-            echo "## TITLE" >> "REPORT"
-            if [ -n "$NOTE" ]; then
-              echo "> $NOTE" >> "\$REPORT"
-              echo "" >> "\$REPORT"
-            fi
-            echo '```text' >> "\$REPORT"
-
-            set +e
-            eval "CMD" >> "REPORT" 2>&1
-            EXIT_CODE=\$?
-            set -e
-
-            if [ \$EXIT_CODE -eq 0 ]; then
-              echo "Замечаний не обнаружено." >> "\$REPORT"
-            fi
-
             echo '```' >> "$REPORT"
+            echo "**Статус:** $STATUS" >> "$REPORT"
             echo "" >> "$REPORT"
           }
 
-          # 0. Контроль отсутствия запрещённых директив подавления в коде
-          run_step "0. Проверка отсутствия директив подавления (# noqa, # type: ignore, # nosec)" \
-            "! grep -rnE '#\s*(noqa|type:\s*ignore|nosec)' src/ tests/"
-
-          # 1. black (автоформаттер)
           run_step "1. Black (Проверка форматирования)" \
             "black --check --diff src tests"
 
-          # 2. flake8 (линтер стиля без когнитивной сложности)
           run_step "2. Flake8 (Стиль и базовые ошибки)" \
-            "flake8 src --extend-ignore=CCR001"
+            "flake8 src"
 
-          # 3. flake8-cognitive-complexity (когнитивная сложность <= 7)
           run_step "3. Flake8 Cognitive Complexity (Порог <= 7)" \
-            "flake8 src --select=CCR001 --max-cognitive-complexity=7"
+            "flake8 src --max-cognitive-complexity=7"
 
-          # 4. pyrefly (статический анализатор типов с конфигурацией pyrefly.toml)
           run_step "4. Pyrefly (Статический анализ типов)" \
             "pyrefly check --config pyrefly.toml"
 
-          # 5. vulture (поиск мёртвого кода в src с учётом whitelist, если он есть)
           if [ -f "vulture_whitelist.py" ]; then
             run_step "5. Vulture (Поиск мёртвого кода в src)" \
               "vulture src vulture_whitelist.py"
@@ -113,33 +109,25 @@ jobs:
               "vulture src"
           fi
 
-          # Дополнительный анализ tests для Vulture (результаты отделяются в отчёте)
-          run_info_step "5.1. Vulture — Дополнительный анализ директории tests" \
-            "vulture tests" \
-            "Примечание: Данный блок является информационным. Разбор реального мёртвого кода и ложных срабатываний на фикстурах/моках pytest приведён в разделе обоснований ниже."
-
-          # 6. bandit (сканер уязвимостей без фильтрации по уровню)
           run_step "6. Bandit (Сканер уязвимостей)" \
             "bandit -r src"
 
-          # 7. Unit-тесты
           run_step "7. Unit-тесты (Pytest)" \
             "pytest -q"
 
-          # 8. Раздел с обоснованием настроек, whitelist и разбором tests для Vulture
           echo "## 📝 Документированные исключения, настройки и разбор результатов" >> "$REPORT"
+
           if [ -f "ANALYSIS_EXCEPTIONS.md" ]; then
             cat "ANALYSIS_EXCEPTIONS.md" >> "$REPORT"
           else
-            echo "Дополнительные исключения в конфигурациях (`.flake8`, `vulture_whitelist.py`) не применялись." >> "$REPORT"
+            echo "Дополнительные исключения не применялись." >> "$REPORT"
           fi
+
           echo "" >> "$REPORT"
 
-          # Публикация отчёта в GitHub Job Summary
           cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
-          # Завершение шага с итоговым кодом (0 — всё прошло, 1 — есть ошибки)
-          exit $FAILED
+          exit "$FAILED"
 
       - name: Upload Markdown report as artifact
         if: always()

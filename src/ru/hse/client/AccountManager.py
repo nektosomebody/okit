@@ -24,9 +24,8 @@ class AccountManager:
             self.init(serv, server_accounts_data)
         else:
             raise OperationException(
-                    OperationResponse(code=OperationResponse.NULL_ARGUMENT)
-                )
-            
+                OperationResponse(code=OperationResponse.NULL_ARGUMENT)
+            )
 
     @staticmethod
     def get_encoded_password(password: str | None = None) -> str | None:
@@ -146,7 +145,9 @@ class AccountManager:
 
     def call_register(self, login: str, password: str) -> OperationResponse:
         if self.server_auth_data is None:
-            return OperationResponse(code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data)
+            return OperationResponse(
+                code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data
+            )
         response = self.server_auth_data.register(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
@@ -173,7 +174,9 @@ class AccountManager:
 
     def call_login(self, login: str, password: str) -> OperationResponse:
         if self.server_auth_data is None:
-            return OperationResponse(code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data)
+            return OperationResponse(
+                code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data
+            )
         response = self.server_auth_data.login(login, password)
         if response.code == OperationResponse.SUCCEED:
             answer = response.body
@@ -201,7 +204,9 @@ class AccountManager:
 
     def call_logout(self, account: Account | None) -> OperationResponse:
         if self.server_auth_data is None:
-                    return OperationResponse(code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data)
+            return OperationResponse(
+                code=OperationResponse.NULL_ARGUMENT, body=self.server_auth_data
+            )
         if account is None:
             return OperationResponse(code=OperationResponse.NULL_ARGUMENT)
         active_session = account.get_active_session()
