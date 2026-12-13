@@ -11,10 +11,13 @@ from ru.hse.client.Client import Client
 
 def _wait_port(host: str, port: int, timeout_s: float = 10.0) -> None:
     deadline = time.time() + timeout_s
+    url = f"http://{host}:{port}/"
     while time.time() < deadline:
         try:
-            with socket.create_connection((host, port), timeout=0.3):
-                return
+            urllib.request.urlopen(url, timeout=0.5)
+            return
+        except urllib.error.HTTPError:
+            return
         except OSError:
             time.sleep(0.1)
     raise RuntimeError(f"Server did not start on {host}:{port} within {timeout_s}s")
