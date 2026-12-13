@@ -30,6 +30,23 @@ jobs:
           fi
           java -version
 
+      - name: Debug server startup
+        run: |
+          echo "before start:"
+          (ss -ltnp | grep ':7000') || echo "port 7000 free"
+          cd server
+          (java -jar HomeTask04Java.jar > /tmp/server.log 2>&1 &)
+          sleep 6
+          echo "server log:"
+          cat /tmp/server.log
+          echo "after start:"
+          (ss -ltnp | grep ':7000') || echo "nothing listens on 7000"
+          echo "IPv4:"
+          curl -s -i -X POST http://127.0.0.1:7000/register | head -n 5 || true
+          echo "IPv6:"
+          curl -s -g -i -X POST "http://[::1]:7000/register" | head -n 5 || true
+          pkill -f HomeTask04Java.jar || true
+      
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
