@@ -38,9 +38,9 @@ class TestServerClientSystem:
         process = Popen(
             ["java", "-jar", jar_path.name],
             cwd=str(server_dir),
-            stdin=PIPE,
-            stdout=PIPE,
-            stderr=PIPE,
+            stdin=DEVNULL,
+            stdout=DEVNULL,
+            stderr=DEVNULL,
             text=True,
         )
 
